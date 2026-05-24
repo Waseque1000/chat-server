@@ -26,10 +26,15 @@ app.get('/', (req, res) => {
 const userRoutes = require('./routes/userRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const messageRoutes = require('./routes/messageRoutes');
+const storyRoutes = require('./routes/storyRoutes');
 
 app.use('/api/user', userRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/message', messageRoutes);
+app.use('/api/story', storyRoutes);
+
+// Track online users: Map<SocketId, UserId>
+const onlineUsers = new Map();
 
 // Basic Socket.IO setup
 io.on('connection', (socket) => {
@@ -38,7 +43,11 @@ io.on('connection', (socket) => {
   // When a user logs in (identifies themselves)
   socket.on('user_join', (userId) => {
     socket.join(userId); // Join a room for personal notifications
+    onlineUsers.set(socket.id, userId);
     console.log(`User ${userId} joined their personal room`);
+    
+    // Broadcast updated online users to everyone
+    io.emit('online_users', Array.from(new Set(onlineUsers.values())));
   });
 
   socket.on('join_chat', (chatId) => {
@@ -97,6 +106,8 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     console.log(`User disconnected: ${socket.id}`);
+    onlineUsers.delete(socket.id);
+    io.emit('online_users', Array.from(new Set(onlineUsers.values())));
   });
 });
 
