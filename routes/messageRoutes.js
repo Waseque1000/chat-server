@@ -7,16 +7,19 @@ const router = express.Router();
 
 // Send a message
 router.post('/', async (req, res) => {
-  const { content, chatId, senderId } = req.body;
+  const { content, chatId, senderId, type, fileUrl, locationData } = req.body;
 
-  if (!content || !chatId || !senderId) {
+  if (!chatId || !senderId) {
     return res.status(400).json({ message: 'Invalid data passed into request' });
   }
 
   var newMessage = {
     sender: senderId,
-    content: content,
+    content: content || "",
     chat: chatId,
+    type: type || 'text',
+    fileUrl: fileUrl,
+    locationData: locationData,
   };
 
   try {
